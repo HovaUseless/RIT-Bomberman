@@ -9,7 +9,7 @@ const POWER_LABEL = { 1: 'B', 2: 'F', 3: 'S' };
 const POWER_COLOR = { 1: '#ff8a3d', 2: '#ffd23d', 3: '#4de0c8' };
 const DIRS = [[0, -1], [0, 1], [-1, 0], [1, 0]];
 const BOMB_FUSE = 2.4, FLAME_TIME = 0.55;
-const HALF = TILE * 0.38;
+const HALF = TILE * 0.34;
 const MATCH_TARGET = 5;
 const idx = (c, r) => r * COLS + c;
 const inGrid = (c, r) => c >= 0 && c < COLS && r >= 0 && r < ROWS;
@@ -173,6 +173,14 @@ function tryMoveAxis(p, d, axis) {
   }
 }
 
+function assistAxis(p, dt, axis) {
+  const laneCenter = (Math.floor(p[axis] / TILE) + 0.5) * TILE;
+  const d = laneCenter - p[axis];
+  if (Math.abs(d) < 0.5) return;
+  const sp = (p.isBot ? botSpeed(p) : 150 * (1 + 0.12 * p.speedUps)) * 0.8 * dt;
+  tryMoveAxis(p, Math.sign(d) * Math.min(Math.abs(d), sp), axis);
+}
+
 function movePlayer(p, dt, mvx, mvy) {
   const len = Math.hypot(mvx, mvy);
   if (len > 0) {
@@ -183,6 +191,8 @@ function movePlayer(p, dt, mvx, mvy) {
     else if (mvy !== 0) { p.faceX = 0; p.faceY = Math.sign(mvy); }
     tryMoveAxis(p, mvx * sp, 'x');
     tryMoveAxis(p, mvy * sp, 'y');
+    if (mvy === 0 && Math.abs(mvx) > 0.01) assistAxis(p, dt, 'y');
+    if (mvx === 0 && Math.abs(mvy) > 0.01) assistAxis(p, dt, 'x');
   }
   for (const b of bombs.values()) {
     if (!b.ignoredBy.has(p.id)) continue;
@@ -649,29 +659,45 @@ function render(ctx) {
 function drawPlayer(ctx, p) {
   const bob = Math.sin(p.walkT / 6) * 2;
   const x = p.x, y = p.y + bob;
+  const R = 17;
   ctx.fillStyle = 'rgba(0,0,0,0.3)';
-  ctx.beginPath(); ctx.ellipse(p.x, p.y + HALF + 2, 14, 5, 0, 0, Math.PI * 2); ctx.fill();
-  const step = Math.sin(p.walkT / 4) * 4;
+  ctx.beginPath(); ctx.ellipse(p.x, p.y + 21, 13, 4.5, 0, 0, Math.PI * 2); ctx.fill();
+  const step = Math.sin(p.walkT / 4) * 3.5;
   ctx.fillStyle = p.dark;
-  ctx.fillRect(x - 10, y + HALF - 9 + step, 8, 7);
-  ctx.fillRect(x + 2, y + HALF - 9 - step, 8, 7);
+  roundRect(ctx, x - 11, y + 13 + step, 9, 7, 3); ctx.fill();
+  roundRect(ctx, x + 2, y + 13 - step, 9, 7, 3); ctx.fill();
+  ctx.beginPath(); ctx.arc(x - R - 1, y + 5, 4.5, 0, Math.PI * 2); ctx.fill();
+  ctx.beginPath(); ctx.arc(x + R + 1, y + 5, 4.5, 0, Math.PI * 2); ctx.fill();
   ctx.fillStyle = p.color;
-  ctx.beginPath(); ctx.arc(x, y, HALF, 0, Math.PI * 2); ctx.fill();
+  ctx.beginPath(); ctx.arc(x, y, R, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = 'rgba(255,255,255,0.28)';
+  ctx.beginPath(); ctx.ellipse(x - 5, y + 3, 6.5, 8.5, -0.4, 0, Math.PI * 2); ctx.fill();
   ctx.fillStyle = p.dark;
-  ctx.beginPath(); ctx.arc(x, y, HALF, Math.PI, 0); ctx.fill();
-  ctx.fillRect(x - HALF, y - 2, HALF * 2, 4);
-  const ex = p.faceX * 5, ey = p.faceY * 5;
+  ctx.beginPath(); ctx.arc(x, y - 1, R, Math.PI, 0); ctx.closePath(); ctx.fill();
+  ctx.strokeStyle = p.dark;
+  ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.moveTo(x, y - R - 1); ctx.lineTo(x, y - R - 6); ctx.stroke();
+  ctx.fillStyle = '#ffd23d';
+  ctx.beginPath(); ctx.arc(x, y - R - 8, 2.6, 0, Math.PI * 2); ctx.fill();
+  ctx.strokeStyle = 'rgba(255,255,255,0.5)';
+  ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.arc(x, y - 1, R - 3, Math.PI * 1.15, Math.PI * 1.5); ctx.stroke();
+  const ex = p.faceX * 3.5, ey = p.faceY * 3.5;
   ctx.fillStyle = '#ffffff';
-  ctx.beginPath(); ctx.arc(x - 7 + ex * 0.6, y + 4 + ey * 0.6, 5, 0, Math.PI * 2); ctx.fill();
-  ctx.beginPath(); ctx.arc(x + 7 + ex * 0.6, y + 4 + ey * 0.6, 5, 0, Math.PI * 2); ctx.fill();
+  ctx.beginPath(); ctx.arc(x - 6 + ex * 0.5, y + 6 + ey * 0.5, 4.6, 0, Math.PI * 2); ctx.fill();
+  ctx.beginPath(); ctx.arc(x + 6 + ex * 0.5, y + 6 + ey * 0.5, 4.6, 0, Math.PI * 2); ctx.fill();
   ctx.fillStyle = '#14171d';
-  ctx.beginPath(); ctx.arc(x - 7 + ex, y + 4 + ey, 2.4, 0, Math.PI * 2); ctx.fill();
-  ctx.beginPath(); ctx.arc(x + 7 + ex, y + 4 + ey, 2.4, 0, Math.PI * 2); ctx.fill();
+  ctx.beginPath(); ctx.arc(x - 6 + ex, y + 6 + ey, 2.2, 0, Math.PI * 2); ctx.fill();
+  ctx.beginPath(); ctx.arc(x + 6 + ex, y + 6 + ey, 2.2, 0, Math.PI * 2); ctx.fill();
+  ctx.strokeStyle = p.dark;
+  ctx.lineWidth = 1.8;
+  ctx.beginPath(); ctx.arc(x, y + 9, 3.4, Math.PI * 0.15, Math.PI * 0.85); ctx.stroke();
 }
 
 /* ============================== input & DOM ============================== */
 const keys = { up: false, down: false, left: false, right: false };
 let canvas, ctx, elMenu, elBanner, elBannerTitle, elBannerSub, elHud;
+let DPR = 1;
 
 function setBanner(title, sub) {
   bannerTitle = title; bannerSub = sub;
@@ -731,6 +757,7 @@ function frame(t) {
   const dt = Math.min(0.05, (t - lastT) / 1000 || 0.016);
   lastT = t;
   update(dt);
+  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
   render(ctx);
   updateHUD();
   requestAnimationFrame(frame);
@@ -739,7 +766,8 @@ function frame(t) {
 function boot() {
   canvas = document.getElementById('game');
   ctx = canvas.getContext('2d');
-  canvas.width = W; canvas.height = H;
+  DPR = Math.min(2, window.devicePixelRatio || 1);
+  canvas.width = W * DPR; canvas.height = H * DPR;
   elMenu = document.getElementById('menu');
   elBanner = document.getElementById('banner');
   elBannerTitle = document.getElementById('banner-title');
