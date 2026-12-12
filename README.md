@@ -5,11 +5,14 @@ HTML/CSS/JavaScript, zero dependencies, zero assets, no build step.
 
 ## Play
 
-Open `index.html` in any modern browser, or serve the folder:
+The game uses native ES modules, so it needs to be served over HTTP (opening
+`index.html` directly from disk will not work):
 
 ```sh
-npx serve .        # or: python3 -m http.server
+npm start          # or: npx serve .  /  python3 -m http.server
 ```
+
+Then open http://localhost:3000 (or the port your server prints).
 
 ## Features
 
@@ -35,14 +38,25 @@ npx serve .        # or: python3 -m http.server
 
 ## Development
 
-- `js/game.js` — the entire engine, class-based: `Game` (state machine & rules),
-  `Player` (movement, collision, corner-assist), `BotBrain` (AI), `GameMap`
-  (grid, generation, pathfinding), `Bomb`/`Blast`, `Renderer` (canvas),
-  `AudioEngine` (synthesized SFX), `Input`, and `UI` (DOM overlays/HUD).
-  Boots itself in the browser; also exports a headless API for Node.
+The engine is split into native ES modules under `js/`:
+
+| Module | Contents |
+| --- | --- |
+| `constants.js` | tuning constants, grid helpers, roster & spawns |
+| `audio.js` | `AudioEngine` — synthesized SFX |
+| `input.js` | `Input` — keyboard binding |
+| `map.js` | `GameMap` — grid, generation, BFS pathfinding |
+| `player.js` | `Player` — movement, collision, corner-assist, power-ups |
+| `entities.js` | `Bomb`, `Blast` |
+| `bot-brain.js` | `BotBrain` — AI (flee/roam, targeting, escapes) |
+| `game.js` | `Game` — state machine, rules, round/match flow |
+| `renderer.js` | `Renderer` — canvas drawing + game loop |
+| `ui.js` | `UI` — DOM banners + HUD |
+| `main.js` | wiring/entry point; exports the headless API |
+
 - `test/headless.js` — headless simulation: runs full matches bot-vs-bot and
   asserts rounds resolve, bombs explode, and the danger map behaves.
 
 ```sh
-node test/headless.js
+npm test
 ```

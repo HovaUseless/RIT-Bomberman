@@ -1,0 +1,11 @@
+{
+  "name": "atomic-blast",
+  "version": "1.0.0",
+  "description": "Browser Bomberman clone vs 3 AI bots",
+  "type": "module",
+  "scripts": {
+    "test": "node test/headless.js",
+    "start": "npx serve ."
+  },
+  "license": "MIT"
+}

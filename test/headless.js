@@ -1,6 +1,5 @@
-'use strict';
-const assert = require('assert');
-const G = require('../js/game.js');
+import assert from 'node:assert/strict';
+import * as G from '../js/main.js';
 
 G.newMatch();
 assert.strictEqual(G.getState(), 'ready');
