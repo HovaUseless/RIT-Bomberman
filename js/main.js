@@ -3,6 +3,7 @@ import { AudioEngine } from './audio.js';
 import { Input } from './input.js';
 import { Game } from './game.js';
 import { Renderer } from './renderer.js';
+import { UI } from './ui.js';
 
 const audio = new AudioEngine();
 const input = new Input();
