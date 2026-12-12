@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Atomic Blast — a Bomberman clone</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <main class="wrap">
+    <h1 class="logo">ATOMIC <span>BLAST</span></h1>
+    <div id="hud" class="hud"></div>
+    <div class="stage">
+      <canvas id="game"></canvas>
+      <div id="menu" class="overlay">
+        <div class="panel">
+          <h2>ATOMIC BLAST</h2>
+          <p class="tagline">a Bomberman-style arena battle &mdash; you vs 3 bots</p>
+          <table class="controls">
+            <tr><td><kbd>&#8592;&#8593;&#8595;&#8594;</kbd> / <kbd>WASD</kbd></td><td>move</td></tr>
+            <tr><td><kbd>SPACE</kbd></td><td>drop bomb</td></tr>
+            <tr><td><kbd>P</kbd></td><td>pause</td></tr>
+            <tr><td><kbd>M</kbd></td><td>mute</td></tr>
+          </table>
+          <p class="hint">Grab <b class="p1">B</b> <b class="p2">F</b> <b class="p3">S</b> power-ups from rubble.<br>Last bomber standing wins. First to 5 rounds takes the match.</p>
+          <button id="play-btn">PLAY &mdash; press ENTER</button>
+        </div>
+      </div>
+      <div id="banner" class="overlay thin hidden">
+        <div class="banner-box">
+          <div id="banner-title"></div>
+          <div id="banner-sub"></div>
+        </div>
+      </div>
+    </div>
+    <p class="foot">fan-made homage &mdash; runs entirely in your browser, no assets, no servers</p>
+  </main>
+  <script src="js/game.js"></script>
+</body>
+</html>
