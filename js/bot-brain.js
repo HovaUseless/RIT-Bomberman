@@ -6,6 +6,14 @@ export class BotBrain {
     p.decisionTimer -= dt;
     if (!p.alive) return;
     const danger = game.danger;
+    if (p.remoteDetonator && game.hasRemoteBombs(p) && game.time - p.remoteArmT > 2.5) {
+      const t = p.tile();
+      const i0 = idx(t.c, t.r);
+      if (!danger.bombLine[i0] && !danger.lethal[i0]) {
+        game.detonateRemote(p);
+        p.bombCooldown = Math.max(p.bombCooldown, 0.6);
+      }
+    }
     const t = p.tile();
     const i0 = idx(t.c, t.r);
     const inDanger = !!(danger.bombLine[i0] || danger.lethal[i0]);
@@ -13,6 +21,9 @@ export class BotBrain {
       p.mode = 'flee';
       if (!p.path || !p.path.length || p.path.some(s => danger.lethal[idx(s.c, s.r)])) {
         p.path = game.map.fleePath(p, danger);
+      }
+      if (!p.path && game.hasRemoteBombs(p)) {
+        game.detonateRemote(p);
       }
     } else if (p.mode === 'flee') {
       p.mode = 'roam';
@@ -37,6 +48,14 @@ export class BotBrain {
   }
   decideRoam(p, game, danger) {
     const t = p.tile();
+    if (p.remoteDetonator && game.hasRemoteBombs(p) && game.countBombs(p) >= p.maxBombs) {
+      const i0 = idx(t.c, t.r);
+      if (!danger.bombLine[i0] && !danger.lethal[i0] && Math.random() < 0.4) {
+        game.detonateRemote(p);
+        p.bombCooldown = 0.6 + Math.random() * 0.6;
+        return;
+      }
+    }
     if (p.bombCooldown <= 0 && game.countBombs(p) < p.maxBombs) {
       let target = false;
       outer:
@@ -53,8 +72,10 @@ export class BotBrain {
           }
         }
       }
-      if (target && game.map.escapeExists(p, danger)) {
+      const canEscape = !p.remoteDetonator || game.map.escapeExists(p, danger);
+      if (target && canEscape) {
         game.tryPlaceBomb(p);
+        if (p.remoteDetonator) p.remoteArmT = game.time;
         p.bombCooldown = 0.5 + Math.random() * 0.8;
         return;
       }

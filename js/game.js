@@ -3,6 +3,7 @@ import { GameMap } from './map.js';
 import { Player } from './player.js';
 import { Bomb, Blast } from './entities.js';
 import { BotBrain } from './bot-brain.js';
+import { FLOOR } from './constants.js';
 
 export class Game {
   constructor({ audio, input }) {
@@ -121,15 +122,94 @@ export class Game {
     const t = p.tile();
     const i = idx(t.c, t.r);
     if (this.bombs.has(i) || this.countBombs(p) >= p.maxBombs) return false;
-    this.bombs.set(i, new Bomb({ c: t.c, r: t.r, owner: p.id, range: p.range }));
+    const bomb = new Bomb({ c: t.c, r: t.r, owner: p.id, range: p.range });
+    if (p.remoteDetonator) {
+      bomb.remote = true;
+      bomb.fuse = Infinity;
+    }
+    this.bombs.set(i, bomb);
     this.audio.play('place');
     return true;
+  }
+  bombButton(p) {
+    const t = p.tile();
+    const i = idx(t.c, t.r);
+    const canPlace = !this.bombs.has(i) && this.countBombs(p) < p.maxBombs;
+    if (canPlace) return this.tryPlaceBomb(p) ? 'placed' : 'none';
+    if (p.remoteDetonator && this.hasRemoteBombs(p)) {
+      this.detonateRemote(p);
+      return 'detonated';
+    }
+    return 'none';
+  }
+  hasRemoteBombs(p) {
+    for (const b of this.bombs.values()) {
+      if (b.owner === p.id && b.remote) return true;
+    }
+    return false;
+  }
+  detonateRemote(p) {
+    let n = 0;
+    for (const b of this.bombs.values()) {
+      if (b.owner === p.id && b.remote) {
+        b.fuse = Math.min(b.fuse, 0.05);
+        n++;
+      }
+    }
+    if (n) this.audio.play('place');
+    return n;
+  }
+  tryKick(p, cell, axis, sign) {
+    const b = this.bombs.get(idx(cell.c, cell.r));
+    if (!b || b.dir || b.exploded) return false;
+    const dir = { dc: axis === 'x' ? sign : 0, dr: axis === 'y' ? sign : 0 };
+    const nc = b.c + dir.dc, nr = b.r + dir.dr;
+    if (!inGrid(nc, nr) || this.map.grid[nr][nc] !== FLOOR || this.bombs.has(idx(nc, nr))) return false;
+    b.dir = dir;
+    b.fromC = b.c;
+    b.fromR = b.r;
+    b.moveT = 0;
+    return true;
+  }
+  advanceBomb(b) {
+    const nc = b.c + b.dir.dc, nr = b.r + b.dir.dr;
+    let stop = !inGrid(nc, nr) || this.map.grid[nr][nc] !== FLOOR || this.bombs.has(idx(nc, nr));
+    if (!stop) {
+      for (const p of this.players) {
+        if (!p.alive) continue;
+        const t = p.tile();
+        if (t.c === nc && t.r === nr) { stop = true; break; }
+      }
+    }
+    if (stop) {
+      b.dir = null;
+      b.fromC = b.c;
+      b.fromR = b.r;
+      b.moveT = 0;
+      return;
+    }
+    this.bombs.delete(idx(b.c, b.r));
+    b.fromC = b.c;
+    b.fromR = b.r;
+    b.c = nc;
+    b.r = nr;
+    this.bombs.set(idx(nc, nr), b);
   }
   updateBombs(dt) {
     const due = [];
     for (const b of this.bombs.values()) {
-      b.fuse -= dt;
-      if (b.fuse <= 0) due.push(b);
+      if (b.dir) {
+        b.moveT += dt / Bomb.SLIDE_STEP;
+        while (b.moveT >= 1 && b.dir) {
+          b.moveT -= 1;
+          this.advanceBomb(b);
+        }
+        if (!b.dir) b.moveT = 0;
+      }
+      if (b.fuse !== Infinity) {
+        b.fuse -= dt;
+        if (b.fuse <= 0) due.push(b);
+      }
     }
     for (const b of due) this.explode(b);
   }

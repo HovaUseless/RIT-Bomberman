@@ -28,7 +28,7 @@ function boot() {
   };
   input.bind({
     onAnyKey: () => audio.init(),
-    onBomb: () => { if (game.state === 'playing' && !game.paused) game.tryPlaceBomb(game.players[0]); },
+    onBomb: () => { if (game.state === 'playing' && !game.paused) game.bombButton(game.players[0]); },
     onEnter: () => {
       if (game.state === 'menu') startGame();
       else if (game.state === 'matchover') { ui.hideBanner(); game.newMatch(); }
@@ -66,6 +66,9 @@ export const getBombs = () => game.bombs;
 export const getBlasts = () => game.blasts;
 export const getExplosionsFired = () => game.explosionsFired;
 export const tryPlaceBomb = p => game.tryPlaceBomb(p);
+export const bombButton = p => game.bombButton(p);
+export const detonateRemote = p => game.detonateRemote(p);
+export const hasRemoteBombs = p => game.hasRemoteBombs(p);
 export const computeDanger = () => game.computeDanger();
 export const getKeys = () => input.keys;
 export const internals = {

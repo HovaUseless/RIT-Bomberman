@@ -1,4 +1,5 @@
-import { COLS, ROWS, TILE, FLOOR, WALL, SOFT, POWER, BOMB_FUSE, DIRS, SPAWNS, idx, inGrid } from './constants.js';
+import { COLS, ROWS, TILE, FLOOR, WALL, SOFT, BOMB_FUSE, DIRS, SPAWNS, idx, inGrid } from './constants.js';
+import { pickPowerType } from './powerups.js';
 
 export class GameMap {
   constructor() {
@@ -32,8 +33,7 @@ export class GameMap {
     soft.sort(() => Math.random() - 0.5);
     const n = Math.floor(soft.length * 0.3);
     for (let i = 0; i < n; i++) {
-      const roll = Math.random();
-      this.powerUnder[soft[i]] = roll < 0.38 ? POWER.BOMB : roll < 0.72 ? POWER.FLAME : POWER.SPEED;
+      this.powerUnder[soft[i]] = pickPowerType().id;
     }
   }
   destroySoft(c, r) {

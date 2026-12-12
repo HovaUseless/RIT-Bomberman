@@ -1,9 +1,7 @@
 export const COLS = 15, ROWS = 13, TILE = 48;
 export const W = COLS * TILE, H = ROWS * TILE;
 export const FLOOR = 0, WALL = 1, SOFT = 2;
-export const POWER = { BOMB: 1, FLAME: 2, SPEED: 3 };
-export const POWER_LABEL = { 1: 'B', 2: 'F', 3: 'S' };
-export const POWER_COLOR = { 1: '#ff8a3d', 2: '#ffd23d', 3: '#4de0c8' };
+export const POWER = { BOMB: 1, FLAME: 2, SPEED: 3, KICK: 4, REMOTE: 5 };
 export const DIRS = [[0, -1], [0, 1], [-1, 0], [1, 0]];
 export const BOMB_FUSE = 2.4, FLAME_TIME = 0.55;
 export const HALF = TILE * 0.34;

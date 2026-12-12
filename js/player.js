@@ -1,4 +1,5 @@
-import { TILE, HALF, WALL, SOFT, POWER, idx, inGrid } from './constants.js';
+import { TILE, HALF, WALL, SOFT, idx, inGrid } from './constants.js';
+import { POWER_TYPES } from './powerups.js';
 
 export class Player {
   constructor({ id, name, color, dark, isBot }) {
@@ -16,6 +17,9 @@ export class Player {
     this.maxBombs = 1;
     this.range = 2;
     this.speedUps = 0;
+    this.kick = false;
+    this.remoteDetonator = false;
+    this.remoteArmT = -1e9;
     this.faceX = 1; this.faceY = 0;
     this.walkT = 0;
     this.path = null;
@@ -51,6 +55,7 @@ export class Player {
       if (this.blocked(c, r, game)) blocked = { c, r };
     }
     if (blocked) {
+      if (this.kick) game.tryKick(this, blocked, axis, Math.sign(d));
       if (axis === 'x') this.x = d > 0 ? Math.min(step, blocked.c * TILE - half - 0.01) : Math.max(step, (blocked.c + 1) * TILE + half + 0.01);
       else this.y = d > 0 ? Math.min(step, blocked.r * TILE - half - 0.01) : Math.max(step, (blocked.r + 1) * TILE + half + 0.01);
     } else {
@@ -84,9 +89,7 @@ export class Player {
       if (!overX || !overY) b.ignoredBy.delete(this.id);
     }
   }
-  applyPower(pw) {
-    if (pw === POWER.BOMB) this.maxBombs = Math.min(6, this.maxBombs + 1);
-    else if (pw === POWER.FLAME) this.range = Math.min(8, this.range + 1);
-    else this.speedUps = Math.min(4, this.speedUps + 1);
+  applyPower(id) {
+    POWER_TYPES[id].apply(this);
   }
 }

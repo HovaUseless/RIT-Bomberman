@@ -46,4 +46,51 @@ assert.strictEqual(danger.bombLine.every(v => v === 0) && danger.lethal.every(v 
 console.log('explosions fired :', G.getExplosionsFired());
 console.log('rounds completed :', roundsCompleted);
 console.log('scores           :', players.map(p => `${p.name}:${p.wins}`).join(' '));
+
+// ---------------- kick ----------------
+G.newMatch();
+while (G.getState() !== 'playing') G.update(dt);
+{
+  const { movePlayer } = G.internals;
+  const grid = G.getGrid();
+  for (let c = 2; c <= 8; c++) grid[1][c] = 0;
+  grid[1][9] = 2;
+  const p = G.getPlayers()[0];
+  p.alive = true;
+  p.kick = true;
+  p.x = 2.5 * 48; p.y = 1.5 * 48;
+  assert.strictEqual(G.tryPlaceBomb(p), true, 'bomb placed at (2,1)');
+  p.x = 1.5 * 48; p.y = 1.5 * 48;
+  let kicked = false;
+  for (let i = 0; i < 30 && !kicked; i++) {
+    movePlayer(p, dt, 1, 0);
+    const b = G.getBombs().get(15 + 2);
+    kicked = !!(b && b.dir && b.dir.dc === 1);
+  }
+  assert(kicked, 'walking into bomb with kick pushes it east');
+  for (let i = 0; i < 90; i++) G.update(dt);
+  assert(G.getBombs().has(15 + 8), 'bomb slid east and stopped against soft block at (9,1)');
+  assert(!G.getBombs().has(15 + 2), 'bomb left its original tile');
+}
+console.log('KICK_OK');
+
+// ---------------- remote control ----------------
+G.newMatch();
+while (G.getState() !== 'playing') G.update(dt);
+{
+  const p = G.getPlayers()[0];
+  p.alive = true;
+  p.remoteDetonator = true;
+  p.x = 1.5 * 48; p.y = 1.5 * 48;
+  assert.strictEqual(G.tryPlaceBomb(p), true, 'remote bomb placed');
+  for (let i = 0; i < 60 * 4; i++) G.update(dt);
+  assert(G.getBombs().has(16), 'remote bomb at (1,1) never times out');
+  const before = G.getExplosionsFired();
+  assert.strictEqual(G.bombButton(p), 'detonated', 'pressing bomb button at capacity detonates');
+  for (let i = 0; i < 20; i++) G.update(dt);
+  assert(G.getExplosionsFired() > before, 'remote bomb exploded on command');
+  assert(!G.getBombs().has(16), 'remote bomb removed after detonation');
+}
+console.log('REMOTE_OK');
+
 console.log('HEADLESS_OK');

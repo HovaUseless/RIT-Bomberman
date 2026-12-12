@@ -1,4 +1,5 @@
-import { COLS, ROWS, TILE, W, H, WALL, SOFT, BOMB_FUSE, FLAME_TIME, POWER_LABEL, POWER_COLOR, clamp } from './constants.js';
+import { COLS, ROWS, TILE, W, H, WALL, SOFT, BOMB_FUSE, FLAME_TIME, clamp } from './constants.js';
+import { POWER_TYPES } from './powerups.js';
 
 function roundRect(c, x, y, w, h, r) {
   c.beginPath();
@@ -77,24 +78,28 @@ export class Renderer {
     ctx.fillRect(x + TILE - 3, y + 4, 3, TILE - 8);
   }
   drawPowerups(ctx, game) {
-    for (const [i, pw] of game.powerups) {
+    for (const [i, id] of game.powerups) {
+      const pt = POWER_TYPES[id];
       const c = i % COLS, r = (i / COLS) | 0;
       const x = (c + 0.5) * TILE, y = (r + 0.5) * TILE;
       const pulse = 1 + Math.sin(game.time * 5 + i) * 0.08;
       ctx.fillStyle = '#12151c';
       ctx.beginPath(); ctx.arc(x, y, 15 * pulse, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = POWER_COLOR[pw];
+      ctx.fillStyle = pt.color;
       ctx.beginPath(); ctx.arc(x, y, 12 * pulse, 0, Math.PI * 2); ctx.fill();
       ctx.fillStyle = '#12151c';
       ctx.font = 'bold 13px monospace';
       ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      ctx.fillText(POWER_LABEL[pw], x, y + 1);
+      ctx.fillText(pt.label, x, y + 1);
     }
   }
   drawBombs(ctx, game) {
     for (const b of game.bombs.values()) {
-      const x = (b.c + 0.5) * TILE, y = (b.r + 0.5) * TILE;
-      const pulse = 1 + Math.sin(game.time * 14) * 0.06 * (2 - b.fuse / BOMB_FUSE);
+      const tc = b.dir ? b.fromC + (b.c - b.fromC) * Math.min(1, b.moveT) : b.c;
+      const tr = b.dir ? b.fromR + (b.r - b.fromR) * Math.min(1, b.moveT) : b.r;
+      const x = (tc + 0.5) * TILE, y = (tr + 0.5) * TILE;
+      const urgency = clamp(2 - b.fuse / BOMB_FUSE, 0, 2);
+      const pulse = 1 + Math.sin(game.time * 14) * 0.06 * urgency;
       ctx.fillStyle = '#0d0f14';
       ctx.beginPath(); ctx.ellipse(x, y + 4, 15, 13, 0, 0, Math.PI * 2); ctx.fill();
       ctx.fillStyle = '#22262e';

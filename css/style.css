@@ -92,6 +92,10 @@ canvas {
 .badge.b1 { background: #ff8a3d; }
 .badge.b2 { background: #ffd23d; }
 .badge.b3 { background: #4de0c8; }
+.badge.b4 { background: #d38bff; }
+.badge.b5 { background: #5ec8ff; }
+.p4 { color: #d38bff; }
+.p5 { color: #5ec8ff; }
 .menu-legend { justify-content: center; margin-top: 4px; }
 .under-legend { margin: 14px auto 0; }
 
