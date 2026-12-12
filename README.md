@@ -35,7 +35,10 @@ npx serve .        # or: python3 -m http.server
 
 ## Development
 
-- `js/game.js` — the entire engine (state, AI, physics, rendering, audio).
+- `js/game.js` — the entire engine, class-based: `Game` (state machine & rules),
+  `Player` (movement, collision, corner-assist), `BotBrain` (AI), `GameMap`
+  (grid, generation, pathfinding), `Bomb`/`Blast`, `Renderer` (canvas),
+  `AudioEngine` (synthesized SFX), `Input`, and `UI` (DOM overlays/HUD).
   Boots itself in the browser; also exports a headless API for Node.
 - `test/headless.js` — headless simulation: runs full matches bot-vs-bot and
   asserts rounds resolve, bombs explode, and the danger map behaves.
