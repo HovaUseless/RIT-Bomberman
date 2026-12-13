@@ -1,14 +1,16 @@
-import { COLS, ROWS, TILE, WALL, SOFT, MATCH_TARGET, DIRS, ROSTER, SPAWNS, idx, inGrid } from './constants.js';
+import { COLS, ROWS, TILE, WALL, SOFT, MATCH_TARGET, DIRS, ROSTER, SPAWNS, CAP, idx, inGrid } from './constants.js';
 import { GameMap } from './map.js';
 import { Player } from './player.js';
 import { Bomb, Blast } from './entities.js';
 import { BotBrain } from './bot-brain.js';
+import { BlastPolicy } from './policies.js';
 import { FLOOR } from './constants.js';
 
 export class Game {
-  constructor({ audio, input }) {
+  constructor({ audio, input, policies = {} }) {
     this.audio = audio;
     this.input = input;
+    this.blastPolicy = policies.blast ?? new BlastPolicy();
     this.ui = null;
     this.map = new GameMap();
     this.map.bombs = this.bombs = new Map();
@@ -122,11 +124,10 @@ export class Game {
     const t = p.tile();
     const i = idx(t.c, t.r);
     if (this.bombs.has(i) || this.countBombs(p) >= p.maxBombs) return false;
+    const fuse = p.fusePolicy.fuse(p);
     const bomb = new Bomb({ c: t.c, r: t.r, owner: p.id, range: p.range });
-    if (p.remoteDetonator) {
-      bomb.remote = true;
-      bomb.fuse = Infinity;
-    }
+    bomb.fuse = fuse;
+    bomb.remote = fuse === Infinity;
     this.bombs.set(i, bomb);
     this.audio.play('place');
     return true;
@@ -136,7 +137,7 @@ export class Game {
     const i = idx(t.c, t.r);
     const canPlace = !this.bombs.has(i) && this.countBombs(p) < p.maxBombs;
     if (canPlace) return this.tryPlaceBomb(p) ? 'placed' : 'none';
-    if (p.remoteDetonator && this.hasRemoteBombs(p)) {
+    if (p.can(CAP.REMOTE) && this.hasRemoteBombs(p)) {
       this.detonateRemote(p);
       return 'detonated';
     }
@@ -159,10 +160,9 @@ export class Game {
     if (n) this.audio.play('place');
     return n;
   }
-  tryKick(p, cell, axis, sign) {
+  tryKick(p, cell, dir) {
     const b = this.bombs.get(idx(cell.c, cell.r));
     if (!b || b.dir || b.exploded) return false;
-    const dir = { dc: axis === 'x' ? sign : 0, dr: axis === 'y' ? sign : 0 };
     const nc = b.c + dir.dc, nr = b.r + dir.dr;
     if (!inGrid(nc, nr) || this.map.grid[nr][nc] !== FLOOR || this.bombs.has(idx(nc, nr))) return false;
     b.dir = dir;
@@ -218,21 +218,12 @@ export class Game {
     bomb.exploded = true;
     this.bombs.delete(idx(bomb.c, bomb.r));
     this.explosionsFired++;
-    const cells = [{ c: bomb.c, r: bomb.r }];
-    for (const [dx, dy] of DIRS) {
-      for (let i = 1; i <= bomb.range; i++) {
-        const c = bomb.c + dx * i, r = bomb.r + dy * i;
-        if (!inGrid(c, r) || this.map.grid[r][c] === WALL) break;
-        if (this.map.grid[r][c] === SOFT) {
-          const pw = this.map.destroySoft(c, r);
-          if (pw) this.powerups.set(idx(c, r), pw);
-          cells.push({ c, r });
-          break;
-        }
-        cells.push({ c, r });
-        const j = idx(c, r);
-        const other = this.bombs.get(j);
-        if (other) other.fuse = Math.min(other.fuse, 0.06);
+    const { cells, chain } = this.blastPolicy.propagate(bomb, this);
+    for (const { bomb: other, fuse } of chain) other.fuse = Math.min(other.fuse, fuse);
+    for (const { c, r } of cells) {
+      if (this.map.grid[r][c] === SOFT) {
+        const pw = this.map.destroySoft(c, r);
+        if (pw) this.powerups.set(idx(c, r), pw);
       }
     }
     this.blasts.push(new Blast(cells, bomb.owner));

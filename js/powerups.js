@@ -1,4 +1,4 @@
-import { POWER } from './constants.js';
+import { POWER, CAP } from './constants.js';
 
 export const POWER_TYPES = {
   [POWER.BOMB]: {
@@ -6,35 +6,35 @@ export const POWER_TYPES = {
     label: 'B',
     color: '#ff8a3d',
     weight: 0.3,
-    apply: p => { p.maxBombs = Math.min(6, p.maxBombs + 1); },
+    apply: p => p.addBombCapacity(),
   },
   [POWER.FLAME]: {
     id: POWER.FLAME,
     label: 'F',
     color: '#ffd23d',
     weight: 0.3,
-    apply: p => { p.range = Math.min(8, p.range + 1); },
+    apply: p => p.addFlameRange(),
   },
   [POWER.SPEED]: {
     id: POWER.SPEED,
     label: 'S',
     color: '#4de0c8',
     weight: 0.2,
-    apply: p => { p.speedUps = Math.min(4, p.speedUps + 1); },
+    apply: p => p.addSpeed(),
   },
   [POWER.KICK]: {
     id: POWER.KICK,
     label: 'K',
     color: '#d38bff',
     weight: 0.12,
-    apply: p => { p.kick = true; },
+    apply: p => p.grantCapability(CAP.KICK),
   },
   [POWER.REMOTE]: {
     id: POWER.REMOTE,
     label: 'R',
     color: '#5ec8ff',
     weight: 0.08,
-    apply: p => { p.remoteDetonator = true; },
+    apply: p => p.grantCapability(CAP.REMOTE),
   },
 };
 

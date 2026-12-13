@@ -2,6 +2,7 @@ export const COLS = 15, ROWS = 13, TILE = 48;
 export const W = COLS * TILE, H = ROWS * TILE;
 export const FLOOR = 0, WALL = 1, SOFT = 2;
 export const POWER = { BOMB: 1, FLAME: 2, SPEED: 3, KICK: 4, REMOTE: 5 };
+export const CAP = { KICK: 'kick', REMOTE: 'remote' };
 export const DIRS = [[0, -1], [0, 1], [-1, 0], [1, 0]];
 export const BOMB_FUSE = 2.4, FLAME_TIME = 0.55;
 export const HALF = TILE * 0.34;

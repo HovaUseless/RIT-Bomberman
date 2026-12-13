@@ -1,4 +1,4 @@
-import { COLS, TILE, WALL, SOFT, DIRS, idx, inGrid } from './constants.js';
+import { COLS, TILE, WALL, SOFT, DIRS, CAP, idx, inGrid } from './constants.js';
 
 export class BotBrain {
   update(p, dt, game) {
@@ -6,7 +6,7 @@ export class BotBrain {
     p.decisionTimer -= dt;
     if (!p.alive) return;
     const danger = game.danger;
-    if (p.remoteDetonator && game.hasRemoteBombs(p) && game.time - p.remoteArmT > 2.5) {
+    if (p.can(CAP.REMOTE) && game.hasRemoteBombs(p) && game.time - p.remoteArmT > 2.5) {
       const t = p.tile();
       const i0 = idx(t.c, t.r);
       if (!danger.bombLine[i0] && !danger.lethal[i0]) {
@@ -48,7 +48,7 @@ export class BotBrain {
   }
   decideRoam(p, game, danger) {
     const t = p.tile();
-    if (p.remoteDetonator && game.hasRemoteBombs(p) && game.countBombs(p) >= p.maxBombs) {
+    if (p.can(CAP.REMOTE) && game.hasRemoteBombs(p) && game.countBombs(p) >= p.maxBombs) {
       const i0 = idx(t.c, t.r);
       if (!danger.bombLine[i0] && !danger.lethal[i0] && Math.random() < 0.4) {
         game.detonateRemote(p);
@@ -72,10 +72,10 @@ export class BotBrain {
           }
         }
       }
-      const canEscape = !p.remoteDetonator || game.map.escapeExists(p, danger);
+      const canEscape = !p.can(CAP.REMOTE) || game.map.escapeExists(p, danger);
       if (target && canEscape) {
         game.tryPlaceBomb(p);
-        if (p.remoteDetonator) p.remoteArmT = game.time;
+        if (p.can(CAP.REMOTE)) p.remoteArmT = game.time;
         p.bombCooldown = 0.5 + Math.random() * 0.8;
         return;
       }

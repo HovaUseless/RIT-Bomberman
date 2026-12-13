@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict';
 import * as G from '../js/main.js';
+import { CAP } from '../js/constants.js';
+import { CollisionPolicy, FusePolicy } from '../js/policies.js';
 
 G.newMatch();
 assert.strictEqual(G.getState(), 'ready');
@@ -57,7 +59,7 @@ while (G.getState() !== 'playing') G.update(dt);
   grid[1][9] = 2;
   const p = G.getPlayers()[0];
   p.alive = true;
-  p.kick = true;
+  p.grantCapability(CAP.KICK);
   p.x = 2.5 * 48; p.y = 1.5 * 48;
   assert.strictEqual(G.tryPlaceBomb(p), true, 'bomb placed at (2,1)');
   p.x = 1.5 * 48; p.y = 1.5 * 48;
@@ -80,7 +82,7 @@ while (G.getState() !== 'playing') G.update(dt);
 {
   const p = G.getPlayers()[0];
   p.alive = true;
-  p.remoteDetonator = true;
+  p.grantCapability(CAP.REMOTE);
   p.x = 1.5 * 48; p.y = 1.5 * 48;
   assert.strictEqual(G.tryPlaceBomb(p), true, 'remote bomb placed');
   for (let i = 0; i < 60 * 4; i++) G.update(dt);
@@ -92,5 +94,56 @@ while (G.getState() !== 'playing') G.update(dt);
   assert(!G.getBombs().has(16), 'remote bomb removed after detonation');
 }
 console.log('REMOTE_OK');
+
+// ---------------- seams: capability set + policies ----------------
+G.newMatch();
+while (G.getState() !== 'playing') G.update(dt);
+{
+  const { movePlayer } = G.internals;
+  const p = G.getPlayers()[0];
+  p.alive = true;
+  p.grantCapability(CAP.KICK);
+  p.grantCapability(CAP.REMOTE);
+  assert(p.can(CAP.KICK) && p.can(CAP.REMOTE), 'granted capabilities are queryable');
+
+  G.newRound();
+  while (G.getState() !== 'playing') G.update(dt);
+  p.alive = true;
+  assert(!p.can(CAP.KICK) && !p.can(CAP.REMOTE), 'capabilities reset between rounds');
+
+  for (let i = 0; i < 20; i++) p.addBombCapacity();
+  for (let i = 0; i < 20; i++) p.addFlameRange();
+  for (let i = 0; i < 20; i++) p.addSpeed();
+  assert.strictEqual(p.maxBombs, 6, 'Player owns the bomb cap');
+  assert.strictEqual(p.range, 8, 'Player owns the range cap');
+  assert.strictEqual(p.speedUps, 4, 'Player owns the speed cap');
+
+  assert.strictEqual(new FusePolicy().fuse(p), 2.4, 'default fuse is the standard timer');
+  p.grantCapability(CAP.REMOTE);
+  assert.strictEqual(new FusePolicy().fuse(p), Infinity, 'remote capability yields an unbounded fuse');
+
+  const grid = G.getGrid();
+  for (let c = 2; c <= 8; c++) grid[1][c] = 0;
+  grid[1][9] = 2;
+  p.maxBombs = 1;
+  p.x = 2.5 * 48; p.y = 1.5 * 48;
+  assert.strictEqual(G.tryPlaceBomb(p), true, 'bomb placed at (2,1)');
+  p.x = 1.5 * 48; p.y = 1.5 * 48;
+
+  p.collisionPolicy = { onBlocked: () => 'block' };
+  for (let i = 0; i < 30; i++) movePlayer(p, dt, 1, 0);
+  const b = G.getBombs().get(15 + 2);
+  assert(b && !b.dir, 'injected collision policy fully controls the blocked verdict');
+
+  p.collisionPolicy = new CollisionPolicy();
+  p.grantCapability(CAP.KICK);
+  let kicked = false;
+  for (let i = 0; i < 30 && !kicked; i++) {
+    movePlayer(p, dt, 1, 0);
+    kicked = !!(b.dir && b.dir.dc === 1);
+  }
+  assert(kicked, 'default collision policy kicks when the capability is held');
+}
+console.log('SEAMS_OK');
 
 console.log('HEADLESS_OK');

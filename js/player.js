@@ -1,13 +1,19 @@
 import { TILE, HALF, WALL, SOFT, idx, inGrid } from './constants.js';
 import { POWER_TYPES } from './powerups.js';
+import { CollisionPolicy, FusePolicy } from './policies.js';
+
+const LIMITS = { bombs: 6, range: 8, speedUps: 4 };
 
 export class Player {
-  constructor({ id, name, color, dark, isBot }) {
+  #caps;
+  constructor({ id, name, color, dark, isBot, policies = {} }) {
     this.id = id;
     this.name = name;
     this.color = color;
     this.dark = dark;
     this.isBot = isBot;
+    this.collisionPolicy = policies.collision ?? new CollisionPolicy();
+    this.fusePolicy = policies.fuse ?? new FusePolicy();
     this.wins = 0;
     this.reset(0, 0);
   }
@@ -17,8 +23,7 @@ export class Player {
     this.maxBombs = 1;
     this.range = 2;
     this.speedUps = 0;
-    this.kick = false;
-    this.remoteDetonator = false;
+    this.#caps = new Set();
     this.remoteArmT = -1e9;
     this.faceX = 1; this.faceY = 0;
     this.walkT = 0;
@@ -27,6 +32,21 @@ export class Player {
     this.bombCooldown = 1.2 + Math.random();
     this.decisionTimer = 0;
     this.killedBy = undefined;
+  }
+  can(cap) {
+    return this.#caps.has(cap);
+  }
+  grantCapability(cap) {
+    this.#caps.add(cap);
+  }
+  addBombCapacity() {
+    this.maxBombs = Math.min(LIMITS.bombs, this.maxBombs + 1);
+  }
+  addFlameRange() {
+    this.range = Math.min(LIMITS.range, this.range + 1);
+  }
+  addSpeed() {
+    this.speedUps = Math.min(LIMITS.speedUps, this.speedUps + 1);
   }
   get speed() {
     return 150 * (1 + 0.12 * this.speedUps);
@@ -55,7 +75,9 @@ export class Player {
       if (this.blocked(c, r, game)) blocked = { c, r };
     }
     if (blocked) {
-      if (this.kick) game.tryKick(this, blocked, axis, Math.sign(d));
+      const s = Math.sign(d);
+      const dir = axis === 'x' ? { dc: s, dr: 0 } : { dc: 0, dr: s };
+      this.collisionPolicy.onBlocked(this, blocked, dir, game);
       if (axis === 'x') this.x = d > 0 ? Math.min(step, blocked.c * TILE - half - 0.01) : Math.max(step, (blocked.c + 1) * TILE + half + 0.01);
       else this.y = d > 0 ? Math.min(step, blocked.r * TILE - half - 0.01) : Math.max(step, (blocked.r + 1) * TILE + half + 0.01);
     } else {

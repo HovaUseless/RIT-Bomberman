@@ -51,14 +51,34 @@ The engine is split into native ES modules under `js/`:
 | `player.js` | `Player` — movement, collision, corner-assist, power-ups |
 | `entities.js` | `Bomb`, `Blast` |
 | `powerups.js` | `POWER_TYPES` registry — one entry per power-up (label, color, spawn weight, effect) |
+| `policies.js` | `CollisionPolicy`, `FusePolicy`, `BlastPolicy` — delegated decision points |
 | `bot-brain.js` | `BotBrain` — AI (flee/roam, targeting, escapes) |
 | `game.js` | `Game` — state machine, rules, round/match flow |
 | `renderer.js` | `Renderer` — canvas drawing + game loop |
 | `ui.js` | `UI` — DOM banners + HUD |
 | `main.js` | wiring/entry point; exports the headless API |
 
+### Architecture seams
+
+The core owns *state and what is allowed*: stats, limits, and a capability set
+on `Player` (`p.can(cap)` / `p.grantCapability(cap)`), mutated only through
+intent-revealing methods (`p.addBombCapacity()`). The policy classes own *what
+happens next*, each with a single decision point and injectable per player
+(or per game):
+
+| Policy | Decision point | Verdict / result |
+| --- | --- | --- |
+| `CollisionPolicy` | movement blocked by a tile | `'kick'` or `'block'` |
+| `FusePolicy` | bomb placement | fuse seconds (`Infinity` for remote) |
+| `BlastPolicy` | bomb detonation | blast cells + chain reactions |
+
+New power-ups that answer these same questions are registry entries; new
+*behaviors* are new policy implementations — neither requires touching the
+core game loop.
+
 - `test/headless.js` — headless simulation: runs full matches bot-vs-bot and
-  asserts rounds resolve, bombs explode, and the danger map behaves.
+  asserts rounds resolve, bombs explode, the danger map behaves, and the
+  capability/policy seams hold.
 
 ```sh
 npm test
