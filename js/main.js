@@ -73,6 +73,7 @@ export const computeDanger = () => game.computeDanger();
 export const getKeys = () => input.keys;
 export const internals = {
   idx, inGrid,
+  getGame: () => game,
   tileOf: p => p.tile(),
   genMap: () => game.map.generate(),
   bfsGrid: (...a) => game.map.bfsGrid(...a),

@@ -77,7 +77,8 @@ export class Player {
     if (blocked) {
       const s = Math.sign(d);
       const dir = axis === 'x' ? { dc: s, dr: 0 } : { dc: 0, dr: s };
-      this.collisionPolicy.onBlocked(this, blocked, dir, game);
+      const verdict = this.collisionPolicy.onBlocked(this, blocked, dir, game);
+      if (verdict === 'kick') game.tryKick(this, blocked, dir);
       if (axis === 'x') this.x = d > 0 ? Math.min(step, blocked.c * TILE - half - 0.01) : Math.max(step, (blocked.c + 1) * TILE + half + 0.01);
       else this.y = d > 0 ? Math.min(step, blocked.r * TILE - half - 0.01) : Math.max(step, (blocked.r + 1) * TILE + half + 0.01);
     } else {

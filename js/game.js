@@ -160,11 +160,15 @@ export class Game {
     if (n) this.audio.play('place');
     return n;
   }
-  tryKick(p, cell, dir) {
+  canKick(p, cell, dir) {
     const b = this.bombs.get(idx(cell.c, cell.r));
     if (!b || b.dir || b.exploded) return false;
     const nc = b.c + dir.dc, nr = b.r + dir.dr;
-    if (!inGrid(nc, nr) || this.map.grid[nr][nc] !== FLOOR || this.bombs.has(idx(nc, nr))) return false;
+    return inGrid(nc, nr) && this.map.grid[nr][nc] === FLOOR && !this.bombs.has(idx(nc, nr));
+  }
+  tryKick(p, cell, dir) {
+    if (!this.canKick(p, cell, dir)) return false;
+    const b = this.bombs.get(idx(cell.c, cell.r));
     b.dir = dir;
     b.fromC = b.c;
     b.fromR = b.r;

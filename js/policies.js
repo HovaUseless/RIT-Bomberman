@@ -2,7 +2,7 @@ import { BOMB_FUSE, DIRS, SOFT, WALL, CAP, idx, inGrid } from './constants.js';
 
 export class CollisionPolicy {
   onBlocked(player, cell, dir, game) {
-    if (player.can(CAP.KICK) && game.tryKick(player, cell, dir)) return 'kick';
+    if (player.can(CAP.KICK) && game.canKick(player, cell, dir)) return 'kick';
     return 'block';
   }
 }
