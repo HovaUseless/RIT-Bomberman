@@ -12,11 +12,15 @@ export class Bomb {
     this.fuse = BOMB_FUSE;
     this.exploded = false;
     this.remote = false;
+    this.mine = false;
+    this.pierce = false;
+    this.hop = false;
     this.dir = null;
     this.moveT = 0;
     this.ignoredBy = new Set([owner]);
   }
   slide(dir) {
+    this.hop = false;
     this.dir = dir;
     this.fromC = this.c;
     this.fromR = this.r;

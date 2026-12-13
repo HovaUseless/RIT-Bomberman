@@ -1,10 +1,11 @@
 export const COLS = 15, ROWS = 13, TILE = 48;
 export const W = COLS * TILE, H = ROWS * TILE;
 export const FLOOR = 0, WALL = 1, SOFT = 2;
-export const POWER = { BOMB: 1, FLAME: 2, SPEED: 3, KICK: 4, REMOTE: 5 };
-export const CAP = { KICK: 'kick', REMOTE: 'remote' };
+export const POWER = { BOMB: 1, FLAME: 2, SPEED: 3, KICK: 4, REMOTE: 5, PUNCH: 6, PIERCE: 7, MINE: 8, SKULL: 9 };
+export const CAP = { KICK: 'kick', REMOTE: 'remote', PUNCH: 'punch', PIERCE: 'pierce', MINE: 'mine' };
+export const EFFECT = { SLOW: 'slow' };
 export const DIRS = [[0, -1], [0, 1], [-1, 0], [1, 0]];
-export const BOMB_FUSE = 2.4, FLAME_TIME = 0.55;
+export const BOMB_FUSE = 2.4, FLAME_TIME = 0.55, MINE_FUSE = 30, SLOW_TIME = 6;
 export const HALF = TILE * 0.34;
 export const MATCH_TARGET = 5;
 export const idx = (c, r) => r * COLS + c;

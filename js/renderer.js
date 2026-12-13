@@ -1,4 +1,4 @@
-import { COLS, ROWS, TILE, W, H, WALL, SOFT, BOMB_FUSE, FLAME_TIME, clamp } from './constants.js';
+import { COLS, ROWS, TILE, W, H, WALL, SOFT, BOMB_FUSE, FLAME_TIME, EFFECT, clamp } from './constants.js';
 import { POWER_TYPES } from './powerups.js';
 
 function roundRect(c, x, y, w, h, r) {
@@ -42,7 +42,7 @@ export class Renderer {
     this.drawBombs(ctx, game);
     this.drawBlasts(ctx, game);
     this.drawParticles(ctx, game);
-    for (const p of game.players) if (p.alive) this.drawPlayer(ctx, p);
+    for (const p of game.players) if (p.alive) this.drawPlayer(ctx, p, game);
     ctx.restore();
   }
   drawArena(ctx, game) {
@@ -100,6 +100,22 @@ export class Renderer {
       const x = (tc + 0.5) * TILE, y = (tr + 0.5) * TILE;
       const urgency = clamp(2 - b.fuse / BOMB_FUSE, 0, 2);
       const pulse = 1 + Math.sin(game.time * 14) * 0.06 * urgency;
+      if (b.mine) {
+        ctx.strokeStyle = '#5c5344';
+        ctx.lineWidth = 3;
+        for (let a = 0; a < 6; a++) {
+          const ang = a * Math.PI / 3 + game.time * 0.6;
+          ctx.beginPath();
+          ctx.moveTo(x + Math.cos(ang) * 8, y - 2 + Math.sin(ang) * 8);
+          ctx.lineTo(x + Math.cos(ang) * 15, y - 2 + Math.sin(ang) * 15);
+          ctx.stroke();
+        }
+        ctx.fillStyle = '#3b3428';
+        ctx.beginPath(); ctx.arc(x, y - 2, 12 * pulse, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = Math.sin(game.time * 8) > 0 ? '#ff5c3d' : '#7c2a1e';
+        ctx.beginPath(); ctx.arc(x, y - 2, 4, 0, Math.PI * 2); ctx.fill();
+        continue;
+      }
       ctx.fillStyle = '#0d0f14';
       ctx.beginPath(); ctx.ellipse(x, y + 4, 15, 13, 0, 0, Math.PI * 2); ctx.fill();
       ctx.fillStyle = '#22262e';
@@ -139,10 +155,19 @@ export class Renderer {
       ctx.globalAlpha = 1;
     }
   }
-  drawPlayer(ctx, p) {
+  drawPlayer(ctx, p, game) {
     const bob = Math.sin(p.walkT / 6) * 2;
     const x = p.x, y = p.y + bob;
     const R = 17;
+    if (p.hasEffect(EFFECT.SLOW)) {
+      ctx.strokeStyle = '#9aa0ad';
+      ctx.lineWidth = 2;
+      ctx.setLineDash([4, 4]);
+      ctx.beginPath();
+      ctx.arc(x, y, R + 5 + Math.sin(game.time * 6) * 1.5, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.setLineDash([]);
+    }
     ctx.fillStyle = 'rgba(0,0,0,0.3)';
     ctx.beginPath(); ctx.ellipse(p.x, p.y + 21, 13, 4.5, 0, 0, Math.PI * 2); ctx.fill();
     const step = Math.sin(p.walkT / 4) * 3.5;

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import * as G from '../js/main.js';
-import { CAP } from '../js/constants.js';
+import { CAP, POWER, EFFECT, SLOW_TIME } from '../js/constants.js';
 import { CollisionPolicy, FusePolicy } from '../js/policies.js';
 
 G.newMatch();
@@ -153,5 +153,92 @@ while (G.getState() !== 'playing') G.update(dt);
   assert(kicked, 'default collision policy kicks when the capability is held');
 }
 console.log('SEAMS_OK');
+
+// ---------------- punch ----------------
+G.newMatch();
+while (G.getState() !== 'playing') G.update(dt);
+{
+  const { movePlayer } = G.internals;
+  const grid = G.getGrid();
+  for (let c = 2; c <= 10; c++) grid[1][c] = 0;
+  grid[1][3] = 2;
+  const p = G.getPlayers()[0];
+  p.alive = true;
+  p.grantCapability(CAP.PUNCH);
+  p.x = 2.5 * 48; p.y = 1.5 * 48;
+  assert.strictEqual(G.tryPlaceBomb(p), true, 'bomb placed at (2,1)');
+  p.x = 1.5 * 48; p.y = 1.5 * 48;
+  let punched = false;
+  for (let i = 0; i < 30 && !punched; i++) {
+    movePlayer(p, dt, 1, 0);
+    const b = G.getBombs().get(15 + 4);
+    punched = !!(b && b.hop);
+  }
+  assert(punched, 'walking into a bomb with punch hurls it east over the soft');
+  assert(!G.getBombs().has(15 + 2), 'bomb left its original tile');
+  for (let i = 0; i < 40; i++) G.update(dt);
+  assert(G.getBombs().has(15 + 4), 'bomb landed two tiles away at (4,1)');
+}
+console.log('PUNCH_OK');
+
+// ---------------- pierce ----------------
+G.newMatch();
+while (G.getState() !== 'playing') G.update(dt);
+{
+  const grid = G.getGrid();
+  grid[1][2] = 2;
+  grid[1][3] = 2;
+  const p = G.getPlayers()[0];
+  p.alive = true;
+  p.grantCapability(CAP.PIERCE);
+  p.range = 3;
+  p.x = 1.5 * 48; p.y = 1.5 * 48;
+  const before = G.getExplosionsFired();
+  assert.strictEqual(G.tryPlaceBomb(p), true, 'pierce bomb placed at (1,1)');
+  assert.strictEqual(G.getBombs().get(16).pierce, true, 'bomb carries the pierce flag');
+  for (let i = 0; i < 60 * 3; i++) G.update(dt);
+  assert(G.getExplosionsFired() > before, 'pierce bomb exploded');
+  assert(grid[1][2] === 0 && grid[1][3] === 0, 'pierce blast destroyed both soft blocks');
+}
+console.log('PIERCE_OK');
+
+// ---------------- mine ----------------
+G.newMatch();
+while (G.getState() !== 'playing') G.update(dt);
+{
+  const p = G.getPlayers()[0];
+  p.alive = true;
+  p.grantCapability(CAP.MINE);
+  p.x = 1.5 * 48; p.y = 1.5 * 48;
+  assert.strictEqual(G.tryPlaceBomb(p), true, 'mine placed at (1,1)');
+  const b = G.getBombs().get(16);
+  assert(b && b.mine, 'bomb carries the mine flag');
+  assert(b.fuse > 20, 'mine uses the long safety fuse, got ' + b.fuse);
+  const before = G.getExplosionsFired();
+  for (let i = 0; i < 60 * 2; i++) G.update(dt);
+  assert(G.getBombs().has(16), 'mine persists with no enemies nearby');
+  const e = G.getPlayers()[1];
+  e.alive = true;
+  e.x = 2.5 * 48; e.y = 1.5 * 48;
+  for (let i = 0; i < 30; i++) G.update(dt);
+  assert(G.getExplosionsFired() > before, 'mine detonated when an enemy came close');
+  assert(!G.getBombs().has(16), 'mine removed after detonation');
+}
+console.log('MINE_OK');
+
+// ---------------- skull (timed effects) ----------------
+G.newMatch();
+while (G.getState() !== 'playing') G.update(dt);
+{
+  const p = G.getPlayers()[0];
+  const base = p.speed;
+  p.applyPower(POWER.SKULL);
+  assert(p.hasEffect(EFFECT.SLOW), 'skull applies the slow effect');
+  assert(Math.abs(p.speed - base / 2) < 0.01, 'slow halves movement speed');
+  for (let i = 0; i < 60 * (SLOW_TIME + 0.5); i++) p.updateEffects(dt);
+  assert(!p.hasEffect(EFFECT.SLOW), 'slow effect expires');
+  assert(Math.abs(p.speed - base) < 0.01, 'speed restored after expiry');
+}
+console.log('SKULL_OK');
 
 console.log('HEADLESS_OK');

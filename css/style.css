@@ -94,8 +94,16 @@ canvas {
 .badge.b3 { background: #4de0c8; }
 .badge.b4 { background: #d38bff; }
 .badge.b5 { background: #5ec8ff; }
+.badge.b6 { background: #ff7ab8; }
+.badge.b7 { background: #c8ff4d; }
+.badge.b8 { background: #caa64d; }
+.badge.b9 { background: #9aa0ad; }
 .p4 { color: #d38bff; }
 .p5 { color: #5ec8ff; }
+.p6 { color: #ff7ab8; }
+.p7 { color: #c8ff4d; }
+.p8 { color: #caa64d; }
+.p9 { color: #9aa0ad; }
 .menu-legend { justify-content: center; margin-top: 4px; }
 .under-legend { margin: 14px auto 0; }
 

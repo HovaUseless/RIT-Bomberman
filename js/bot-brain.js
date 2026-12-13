@@ -72,7 +72,8 @@ export class BotBrain {
           }
         }
       }
-      const canEscape = !p.can(CAP.REMOTE) || game.map.escapeExists(p, danger);
+      const remoteLike = p.can(CAP.REMOTE) || p.can(CAP.MINE);
+      const canEscape = !remoteLike || game.map.escapeExists(p, danger);
       if (target && canEscape) {
         game.tryPlaceBomb(p);
         if (p.can(CAP.REMOTE)) p.remoteArmT = game.time;

@@ -1,6 +1,6 @@
-import { TILE, HALF, WALL, SOFT, idx, inGrid } from './constants.js';
+import { TILE, HALF, WALL, SOFT, EFFECT, idx, inGrid } from './constants.js';
 import { POWER_TYPES } from './powerups.js';
-import { CollisionPolicy, FusePolicy } from './policies.js';
+import { CollisionPolicy, FusePolicy, BombPolicy } from './policies.js';
 
 const LIMITS = { bombs: 6, range: 8, speedUps: 4 };
 
@@ -14,6 +14,7 @@ export class Player {
     this.isBot = isBot;
     this.collisionPolicy = policies.collision ?? new CollisionPolicy();
     this.fusePolicy = policies.fuse ?? new FusePolicy();
+    this.bombPolicy = policies.bomb ?? new BombPolicy();
     this.wins = 0;
     this.reset(0, 0);
   }
@@ -24,6 +25,7 @@ export class Player {
     this.range = 2;
     this.speedUps = 0;
     this.#caps = new Set();
+    this.effects = [];
     this.remoteArmT = -1e9;
     this.faceX = 1; this.faceY = 0;
     this.walkT = 0;
@@ -39,6 +41,20 @@ export class Player {
   grantCapability(cap) {
     this.#caps.add(cap);
   }
+  addEffect(type, duration) {
+    const e = this.effects.find(e => e.type === type);
+    if (e) e.t = Math.max(e.t, duration);
+    else this.effects.push({ type, t: duration });
+  }
+  hasEffect(type) {
+    return this.effects.some(e => e.type === type);
+  }
+  updateEffects(dt) {
+    for (let i = this.effects.length - 1; i >= 0; i--) {
+      this.effects[i].t -= dt;
+      if (this.effects[i].t <= 0) this.effects.splice(i, 1);
+    }
+  }
   addBombCapacity() {
     this.maxBombs = Math.min(LIMITS.bombs, this.maxBombs + 1);
   }
@@ -49,7 +65,8 @@ export class Player {
     this.speedUps = Math.min(LIMITS.speedUps, this.speedUps + 1);
   }
   get speed() {
-    return 150 * (1 + 0.12 * this.speedUps);
+    const slow = this.hasEffect(EFFECT.SLOW) ? 0.5 : 1;
+    return 150 * (1 + 0.12 * this.speedUps) * slow;
   }
   tile() {
     return { c: Math.floor(this.x / TILE), r: Math.floor(this.y / TILE) };

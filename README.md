@@ -22,7 +22,10 @@ Then open http://localhost:3000 (or the port your server prints).
   bombing themselves into dead ends — most of the time
 - **Power-ups** hidden in rubble, driven by a registry (`js/powerups.js`):
   `B` +bomb, `F` +flame range, `S` +speed, `K` kick (walk into a bomb to slide
-  it), `R` remote control (SPACE again detonates your bombs)
+  it), `R` remote control (SPACE again detonates your bombs), `P` punch (hurl a
+  bomb two tiles, over walls), `I` pierce (blasts burn through rubble), `M`
+  mine (bombs detonate when an enemy comes close), `X` skull (slows whoever
+  grabs it — timed effects layer)
 - **Chain reactions**, screen shake, particles, and WebAudio-synthesized sound
   (no audio files) — `M` to mute
 - **Match structure**: last bomber standing wins the round, first to 5 wins the
@@ -49,9 +52,9 @@ The engine is split into native ES modules under `js/`:
 | `input.js` | `Input` — keyboard binding |
 | `map.js` | `GameMap` — grid, generation, BFS pathfinding |
 | `player.js` | `Player` — movement, collision, corner-assist, power-ups |
-| `entities.js` | `Bomb`, `Blast` |
+| `entities.js` | `Bomb` (movement lifecycle: slide/step/rest), `Blast` |
 | `powerups.js` | `POWER_TYPES` registry — one entry per power-up (label, color, spawn weight, effect) |
-| `policies.js` | `CollisionPolicy`, `FusePolicy`, `BlastPolicy` — delegated decision points |
+| `policies.js` | `CollisionPolicy`, `FusePolicy`, `BombPolicy`, `BlastPolicy` — delegated decision points |
 | `bot-brain.js` | `BotBrain` — AI (flee/roam, targeting, escapes) |
 | `game.js` | `Game` — state machine, rules, round/match flow |
 | `renderer.js` | `Renderer` — canvas drawing + game loop |
@@ -68,9 +71,10 @@ happens next*, each with a single decision point and injectable per player
 
 | Policy | Decision point | Verdict / result |
 | --- | --- | --- |
-| `CollisionPolicy` | movement blocked by a tile | `'kick'` or `'block'` |
+| `CollisionPolicy` | movement blocked by a tile | `'punch'`, `'kick'`, or `'block'` |
 | `FusePolicy` | bomb placement | fuse seconds (`Infinity` for remote) |
-| `BlastPolicy` | bomb detonation | blast cells + chain reactions |
+| `BombPolicy` | per-tick bomb update | whether the bomb detonates (mines) |
+| `BlastPolicy` | bomb detonation | blast cells + chain reactions (pierce) |
 
 New power-ups that answer these same questions are registry entries; new
 *behaviors* are new policy implementations — neither requires touching the

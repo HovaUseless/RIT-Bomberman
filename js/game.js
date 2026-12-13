@@ -99,6 +99,7 @@ export class Game {
     this.danger = this.computeDanger();
     for (const p of this.players) {
       if (!p.alive) continue;
+      p.updateEffects(dt);
       if (p.isBot) this.brain.update(p, dt, this);
       else {
         const k = this.input.keys;
@@ -128,6 +129,8 @@ export class Game {
     const bomb = new Bomb({ c: t.c, r: t.r, owner: p.id, range: p.range });
     bomb.fuse = fuse;
     bomb.remote = fuse === Infinity;
+    bomb.mine = p.can(CAP.MINE);
+    bomb.pierce = p.can(CAP.PIERCE);
     this.bombs.set(i, bomb);
     this.audio.play('place');
     return true;
@@ -174,9 +177,32 @@ export class Game {
     this.bombAt(cell).slide(dir);
     return true;
   }
+  canPunch(p, cell, dir) {
+    const b = this.bombAt(cell);
+    if (!b || b.dir || b.exploded) return false;
+    const lc = b.c + 2 * dir.dc, lr = b.r + 2 * dir.dr;
+    if (!inGrid(lc, lr) || this.map.grid[lr][lc] !== FLOOR || this.bombs.has(idx(lc, lr))) return false;
+    for (const q of this.players) {
+      if (!q.alive) continue;
+      const t = q.tile();
+      if (t.c === lc && t.r === lr) return false;
+    }
+    return true;
+  }
+  tryPunch(p, cell, dir) {
+    if (!this.canPunch(p, cell, dir)) return false;
+    const b = this.bombAt(cell);
+    this.bombs.delete(idx(b.c, b.r));
+    b.stepTo(b.c + 2 * dir.dc, b.r + 2 * dir.dr);
+    this.bombs.set(idx(b.c, b.r), b);
+    b.slide(dir);
+    b.hop = true;
+    return true;
+  }
   respondBlocked(p, cell, dir) {
     const verdict = p.collisionPolicy.onBlocked(p, cell, dir, this);
-    if (verdict === 'kick') this.tryKick(p, cell, dir);
+    if (verdict === 'punch') this.tryPunch(p, cell, dir);
+    else if (verdict === 'kick') this.tryKick(p, cell, dir);
   }
   advanceBomb(b) {
     const nc = b.c + b.dir.dc, nr = b.r + b.dir.dr;
@@ -200,17 +226,18 @@ export class Game {
     const due = [];
     for (const b of this.bombs.values()) {
       if (b.dir) {
-        b.moveT += dt / Bomb.SLIDE_STEP;
-        while (b.moveT >= 1 && b.dir) {
-          b.moveT -= 1;
-          this.advanceBomb(b);
+        b.moveT += dt / (Bomb.SLIDE_STEP * (b.hop ? 2 : 1));
+        if (b.hop) {
+          if (b.moveT >= 1) b.rest();
+        } else {
+          while (b.moveT >= 1 && b.dir) {
+            b.moveT -= 1;
+            this.advanceBomb(b);
+          }
+          if (!b.dir) b.moveT = 0;
         }
-        if (!b.dir) b.moveT = 0;
       }
-      if (b.fuse !== Infinity) {
-        b.fuse -= dt;
-        if (b.fuse <= 0) due.push(b);
-      }
+      if (this.players[b.owner].bombPolicy.update(b, this, dt)) due.push(b);
     }
     for (const b of due) this.explode(b);
   }
@@ -292,7 +319,7 @@ export class Game {
           const c = b.c + dx * i, r = b.r + dy * i;
           if (!inGrid(c, r) || this.map.grid[r][c] === WALL) break;
           bombLine[idx(c, r)] = 1;
-          if (this.map.grid[r][c] === SOFT) break;
+          if (this.map.grid[r][c] === SOFT && !b.pierce) break;
         }
       }
     }
