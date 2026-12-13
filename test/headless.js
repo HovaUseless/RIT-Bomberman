@@ -137,9 +137,14 @@ while (G.getState() !== 'playing') G.update(dt);
 
   p.collisionPolicy = new CollisionPolicy();
   p.grantCapability(CAP.KICK);
-  const verdict = p.collisionPolicy.onBlocked(p, { c: 2, r: 1 }, { dc: 1, dr: 0 }, G.internals.getGame());
+  const game = G.internals.getGame();
+  const verdict = p.collisionPolicy.onBlocked(p, { c: 2, r: 1 }, { dc: 1, dr: 0 }, game);
   assert.strictEqual(verdict, 'kick', 'policy proposes the kick verdict');
   assert(b && !b.dir, 'verdict alone does not move the bomb');
+  game.respondBlocked(p, { c: 2, r: 1 }, { dc: 1, dr: 0 });
+  assert(b && b.dir && b.dir.dc === 1, 'Game applies the verdict through Bomb.slide');
+  b.rest();
+  assert(!b.dir, 'Bomb.rest clears the slide state');
   let kicked = false;
   for (let i = 0; i < 30 && !kicked; i++) {
     movePlayer(p, dt, 1, 0);

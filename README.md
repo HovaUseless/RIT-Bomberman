@@ -74,8 +74,10 @@ happens next*, each with a single decision point and injectable per player
 
 New power-ups that answer these same questions are registry entries; new
 *behaviors* are new policy implementations — neither requires touching the
-core game loop. Policies are side-effect-free: they propose verdicts, and the
-core applies them.
+core game loop. Policies are side-effect-free: they propose verdicts, and
+`Game.respondBlocked` is the single collision-response path that applies them.
+`Bomb` owns its movement lifecycle (`slide`/`stepTo`/`rest`); the core keeps
+the grid bookkeeping.
 
 - `test/headless.js` — headless simulation: runs full matches bot-vs-bot and
   asserts rounds resolve, bombs explode, the danger map behaves, and the

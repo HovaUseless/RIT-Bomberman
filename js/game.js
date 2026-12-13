@@ -160,20 +160,23 @@ export class Game {
     if (n) this.audio.play('place');
     return n;
   }
+  bombAt(cell) {
+    return this.bombs.get(idx(cell.c, cell.r)) ?? null;
+  }
   canKick(p, cell, dir) {
-    const b = this.bombs.get(idx(cell.c, cell.r));
+    const b = this.bombAt(cell);
     if (!b || b.dir || b.exploded) return false;
     const nc = b.c + dir.dc, nr = b.r + dir.dr;
     return inGrid(nc, nr) && this.map.grid[nr][nc] === FLOOR && !this.bombs.has(idx(nc, nr));
   }
   tryKick(p, cell, dir) {
     if (!this.canKick(p, cell, dir)) return false;
-    const b = this.bombs.get(idx(cell.c, cell.r));
-    b.dir = dir;
-    b.fromC = b.c;
-    b.fromR = b.r;
-    b.moveT = 0;
+    this.bombAt(cell).slide(dir);
     return true;
+  }
+  respondBlocked(p, cell, dir) {
+    const verdict = p.collisionPolicy.onBlocked(p, cell, dir, this);
+    if (verdict === 'kick') this.tryKick(p, cell, dir);
   }
   advanceBomb(b) {
     const nc = b.c + b.dir.dc, nr = b.r + b.dir.dr;
@@ -186,17 +189,11 @@ export class Game {
       }
     }
     if (stop) {
-      b.dir = null;
-      b.fromC = b.c;
-      b.fromR = b.r;
-      b.moveT = 0;
+      b.rest();
       return;
     }
     this.bombs.delete(idx(b.c, b.r));
-    b.fromC = b.c;
-    b.fromR = b.r;
-    b.c = nc;
-    b.r = nr;
+    b.stepTo(nc, nr);
     this.bombs.set(idx(nc, nr), b);
   }
   updateBombs(dt) {

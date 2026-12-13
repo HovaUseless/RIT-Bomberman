@@ -16,6 +16,24 @@ export class Bomb {
     this.moveT = 0;
     this.ignoredBy = new Set([owner]);
   }
+  slide(dir) {
+    this.dir = dir;
+    this.fromC = this.c;
+    this.fromR = this.r;
+    this.moveT = 0;
+  }
+  rest() {
+    this.dir = null;
+    this.fromC = this.c;
+    this.fromR = this.r;
+    this.moveT = 0;
+  }
+  stepTo(c, r) {
+    this.fromC = this.c;
+    this.fromR = this.r;
+    this.c = c;
+    this.r = r;
+  }
 }
 
 export class Blast {
